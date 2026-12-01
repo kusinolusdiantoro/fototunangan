@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7eee8">
+<title>Viona & Kusino — Engagement Photobooth</title>
+<style>
+:root{--cream:#f8f0e8;--paper:#fffaf5;--rose:#c52f48;--rose2:#e78b9a;--gold:#b89a73;--ink:#76564e;--muted:#9b8178;--line:#ead8cd}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:linear-gradient(145deg,#f8f0e8,#f1e1d9);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+button,select{font:inherit}button{border:0;border-radius:999px;padding:13px 19px;background:var(--rose);color:white;font:700 12px Arial,sans-serif;letter-spacing:.06em;cursor:pointer;box-shadow:0 5px 15px #9c53602b;touch-action:manipulation}
+button.secondary{background:#fffaf5;color:var(--ink);border:1px solid #dfc8bd;box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}
+header{text-align:center;padding:22px 14px 10px}header .eyebrow{font:10px Arial,sans-serif;letter-spacing:.25em;color:var(--gold)}h1{font-size:clamp(32px,8vw,52px);font-style:italic;font-weight:400;color:var(--rose);margin:7px 0 2px}header p{font:11px Arial,sans-serif;letter-spacing:.14em;color:var(--muted);margin:6px}
+main{width:min(100% - 22px,860px);margin:0 auto 28px}.panel{background:#fffaf5ed;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 12px 35px #805d4c12;margin:12px 0}
+.intro,.picker{text-align:center;padding:24px 17px}.floral{font-size:24px;letter-spacing:7px;color:var(--rose2)}.intro h2,.picker h2,.result h2{font-size:28px;font-style:italic;font-weight:400;margin:10px 0;color:var(--ink)}.intro p,.picker p{font:13px/1.65 Arial,sans-serif;color:var(--muted);max-width:500px;margin:0 auto 18px}
+.frame-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:17px auto;max-width:550px}
+.frame-card{background:white;border:2px solid var(--line);border-radius:15px;padding:10px;color:var(--ink);box-shadow:none}
+.frame-card.selected{border-color:var(--rose);background:#fff7f4;box-shadow:0 0 0 3px #c52f4817}
+.frame-card strong{display:block;font:700 12px Arial,sans-serif;margin-top:8px}.frame-card small{display:block;font:10px Arial,sans-serif;color:var(--muted);margin-top:4px}
+.mini{width:100%;height:128px;display:grid;gap:4px;place-content:center;position:relative;background:#fff8f0;border:1px solid #c75a68;border-radius:7px;padding:22px 8px 13px;overflow:hidden}.frame-thumb{padding:4px;height:145px;background:#fff}.frame-thumb img{width:100%;height:100%;object-fit:contain}
+.mini:before,.mini:after{content:none}
+.mini span{display:block;background:#f1e0d7;border:1px solid #d7b7a7;border-radius:3px;min-width:0;min-height:0}
+.mini.v3,.mini.h3,.mini.four,.mini.six{width:100%;margin:auto}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.field label{display:block;font:10px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}.field select{width:100%;padding:11px 9px;border:1px solid #e5d1c6;border-radius:11px;background:#fff;color:var(--ink);font:12px Arial,sans-serif}
+.camera-stage{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:start;max-width:620px;margin:0 auto}
+.live-frame{background:#fffaf5;border:1px solid var(--line);border-radius:13px;padding:6px;text-align:center;min-width:0;box-shadow:0 6px 18px #805d4c12}
+.live-frame strong{display:block;font:9px Arial,sans-serif;letter-spacing:.05em;color:#987b70;margin:2px 0 6px}
+#framePreview{display:block;width:100%;height:auto;border-radius:6px;background:#fff8f0}
+.live-frame small{display:block;font:9px/1.4 Arial,sans-serif;color:var(--muted);margin-top:6px}
+.camera-wrap{position:relative;width:100%;aspect-ratio:3/4;background:#302726;border-radius:16px;overflow:hidden;box-shadow:0 12px 30px #54352a22}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camera-hint{position:absolute;bottom:10px;left:5px;right:5px;text-align:center;color:white;font:10px Arial,sans-serif;text-shadow:0 1px 4px #000}
+.count{position:absolute;inset:0;display:grid;place-items:center;background:#21181766;color:white;font:bold clamp(65px,18vw,100px) Arial;text-shadow:0 4px 18px #000}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:15px}.actions button{min-width:135px}.status{text-align:center;font:12px/1.5 Arial,sans-serif;color:#987b70;margin:12px 0 0;min-height:18px}
+.result{text-align:center}.result h2{margin-top:2px}.result canvas{display:block;width:min(100%,460px);height:auto;margin:0 auto;border-radius:10px;box-shadow:0 10px 28px #54352a20;background:white}
+.result-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}.result-actions button{min-width:145px}
+.note{font:10px/1.5 Arial,sans-serif;color:#a58c80;text-align:center;margin:10px 0 0}
+footer{text-align:center;padding:8px 12px 25px;color:#a58c80;font:10px Arial,sans-serif}
+@media(max-width:390px){.panel{padding:13px}.camera-stage{grid-template-columns:88px minmax(0,1fr);gap:7px}.live-frame{padding:5px}.frame-grid{gap:8px}.frame-card{padding:8px}.settings{gap:8px}.actions button{min-width:120px;flex:1}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">THE ENGAGEMENT OF</div><h1>Viona & Kusino</h1><p>20 DECEMBER 2026 · SUNDAY</p></header>
+<main>
+<section class="panel intro" id="welcome">
+<div class="floral">❀ ✿ ❀</div><h2>Capture Your Moment</h2>
+<p>Abadikan momen bahagia bersama Viona & Kusino. Pilih frame favoritmu, siapkan pose terbaik, dan bawa pulang kenangannya.</p>
+<button id="start">MULAI PHOTOBOOTH</button>
+</section>
+
+<section class="panel picker" id="picker" hidden>
+<div class="floral">❀ ✿ ❀</div><h2>Pilih Frame Favoritmu</h2>
+<p>Pilih komposisi foto. Kamera akan terbuka setelah kamu menekan tombol lanjut.</p>
+<div class="frame-grid">
+<button type="button" class="frame-card selected" data-layout="v3"><div class="mini frame-thumb"><img src="assets/frame-3-vertical.png" alt="Preview frame 3 foto vertikal"></div><strong>3 Foto Vertikal</strong><small>3 foto tersusun ke bawah</small></button>
+<button type="button" class="frame-card" data-layout="h3"><div class="mini frame-thumb"><img src="assets/frame-3-horizontal.png" alt="Preview frame 3 foto horizontal"></div><strong>3 Foto Horizontal</strong><small>3 foto berdampingan</small></button>
+<button type="button" class="frame-card" data-layout="four"><div class="mini frame-thumb"><img src="assets/frame-4.png" alt="Preview frame 4 foto"></div><strong>4 Foto</strong><small>Kolase 2 × 2</small></button>
+<button type="button" class="frame-card" data-layout="eight"><div class="mini frame-thumb"><img src="assets/frame-8.png" alt="Preview frame 8 foto"></div><strong>8 Foto</strong><small>Kolase 2 × 4</small></button>
+</div>
+<div class="actions"><button id="continue">LANJUT KE KAMERA</button></div>
+<p class="status" id="pickerStatus">Frame terpilih: 3 Foto Vertikal</p>
+</section>
+
+<section class="panel" id="cameraPanel" hidden>
+<div class="settings">
+<div class="field"><label for="filter">Filter foto</label><select id="filter"><option value="none">Natural</option><option value="warm">Warm</option><option value="vintage">Vintage</option><option value="mono">Black & White</option><option value="soft">Soft Pink</option></select></div>
+<div class="field"><label for="cameraFacing">Kamera</label><select id="cameraFacing"><option value="user">Depan · Selfie</option><option value="environment">Belakang</option></select></div>
+</div>
+<div class="camera-stage">
+<aside class="live-frame"><strong>FRAME PILIHAN</strong><canvas id="framePreview" width="600" height="800"></canvas><small id="progress">0 dari 3 foto</small></aside>
+<div class="camera-wrap"><video id="video" autoplay playsinline muted></video><div class="count" id="count" hidden></div><div class="camera-hint">Posisikan wajah di tengah kamera</div></div>
+</div>
+<div class="actions"><button id="capture">MULAI CAPTURE</button><button class="secondary" id="backPicker">GANTI FRAME</button></div>
+<p class="status" id="cameraStatus">Izinkan akses kamera untuk memulai.</p>
+<p class="note">Foto diambil otomatis satu per satu dengan hitung mundur 3 detik.</p>
+</section>
+
+<section class="panel result" id="result" hidden>
+<div class="floral">❀ ✿ ❀</div><h2>Your Beautiful Memories</h2>
+<canvas id="output" width="1200" height="1600"></canvas>
+<div class="result-actions"><button id="download">DOWNLOAD PNG</button><button class="secondary" id="retake">RETAKE FOTO</button></div>
+<p class="status" id="resultStatus">Simpan hasil fotomu sebagai kenang-kenangan.</p>
+</section>
+</main>
+<footer>Made with love · Viona & Kusino · 20 December 2026</footer>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const screens=[$('welcome'),$('picker'),$('cameraPanel'),$('result')];
+function show(which){screens.forEach(s=>s.hidden=s!==which)}
+const layouts={
+ v3:{n:3,w:458,h:984,asset:'assets/frame-3-vertical.png',slots:[[72,87,323,191],[72,294,323,192],[72,500,323,192]]},
+ h3:{n:3,w:600,h:455,asset:'assets/frame-3-horizontal.png',slots:[[43,110,159,241],[218,110,165,241],[397,110,163,241]]},
+ four:{n:4,w:595,h:504,asset:'assets/frame-4.png',slots:[[83,91,217,152],[320,91,196,152],[83,256,217,165],[320,256,196,165]]},
+ eight:{n:8,w:395,h:970,asset:'assets/frame-8.png',slots:[[40,145,150,152],[205,145,150,152],[40,312,150,152],[205,312,150,152],[40,480,150,152],[205,480,150,152],[40,647,150,152],[205,647,150,152]]}
+};
+let selectedLayout='v3',stream=null,facing='user',photos=[],busy=false,finalBlob=null;
+const photoCount=()=>layouts[selectedLayout].n;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+$('start').addEventListener('click',()=>show($('picker')));
+document.querySelectorAll('.frame-card').forEach(card=>card.addEventListener('click',()=>{
+ document.querySelectorAll('.frame-card').forEach(c=>c.classList.remove('selected'));
+ card.classList.add('selected');selectedLayout=card.dataset.layout;
+ const names={v3:'3 Foto Vertikal',h3:'3 Foto Horizontal',four:'4 Foto',eight:'8 Foto'};
+ $('pickerStatus').textContent='Frame terpilih: '+names[selectedLayout];
+}));
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null} $('video').srcObject=null}
+async function startCamera(){
+ stopCamera();$('cameraStatus').textContent='Meminta izin kamera…';
+ if(!navigator.mediaDevices?.getUserMedia){$('cameraStatus').textContent='Browser ini tidak mendukung akses kamera. Buka melalui HTTPS di browser terbaru.';return false}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});
+  $('video').srcObject=stream;await $('video').play();
+  $('cameraStatus').textContent='Kamera siap. Tekan MULAI CAPTURE.';
+  return true;
+ }catch(err){
+  let msg=err.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser.':err.name==='NotFoundError'?'Kamera tidak ditemukan pada perangkat ini.':'Kamera gagal dibuka. Pastikan halaman menggunakan HTTPS dan kamera tidak sedang dipakai aplikasi lain.';
+  $('cameraStatus').textContent=msg;return false;
+ }
+}
+$('continue').addEventListener('click',async()=>{
+ photos=[];finalBlob=null;await drawFrame($('framePreview'),photos,true);
+ $('progress').textContent=`0 dari ${photoCount()} foto`;
+ show($('cameraPanel'));await startCamera();
+});
+$('cameraFacing').addEventListener('change',async e=>{facing=e.target.value;if(!busy)await startCamera()});
+$('backPicker').addEventListener('click',()=>{if(busy)return;stopCamera();show($('picker'))});
+function cssFilter(){
+ return {none:'none',warm:'sepia(.18) saturate(1.18) contrast(1.02)',vintage:'sepia(.35) contrast(.94) saturate(.82)',mono:'grayscale(1)',soft:'sepia(.10) saturate(1.15) hue-rotate(325deg) brightness(1.04)'}[$('filter').value];
+}
+function capturePhoto(){
+ const v=$('video');if(!v.videoWidth||!v.videoHeight)throw new Error('Kamera belum siap. Tunggu beberapa detik lalu coba lagi.');
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+ const ctx=c.getContext('2d');
+ ctx.save();if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1)}
+ ctx.filter=cssFilter();ctx.drawImage(v,0,0,c.width,c.height);ctx.restore();
+ return c.toDataURL('image/jpeg',.94);
+}
+async function countdown(){
+ const el=$('count');
+ for(let n=3;n>=1;n--){el.textContent=n;el.hidden=false;await wait(850)}
+ el.hidden=true;
+}
+function rr(ctx,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+const frameImages={};
+function loadFrame(asset){
+ if(frameImages[asset])return Promise.resolve(frameImages[asset]);
+ return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{frameImages[asset]=im;resolve(im)};im.onerror=()=>reject(new Error('Aset frame tidak ditemukan: '+asset));im.src=asset});
+}
+async function drawFrame(canvas,photoSet,preview=false){
+ const cfg=layouts[selectedLayout],ctx=canvas.getContext('2d');
+ canvas.width=cfg.w;canvas.height=cfg.h;
+ ctx.clearRect(0,0,cfg.w,cfg.h);
+ ctx.fillStyle='#fff8f0';ctx.fillRect(0,0,cfg.w,cfg.h);
+ for(let i=0;i<cfg.slots.length;i++){
+  const [x,y,w,h]=cfg.slots[i];
+  if(photoSet[i]){
+   await new Promise(resolve=>{
+    const im=new Image();
+    im.onload=()=>{
+     const scale=Math.max(w/im.width,h/im.height),sw=w/scale,sh=h/scale;
+     const sx=(im.width-sw)/2,sy=(im.height-sh)/2;
+     ctx.save();rr(ctx,x,y,w,h,10);ctx.clip();ctx.drawImage(im,sx,sy,sw,sh,x,y,w,h);ctx.restore();resolve();
+    };
+    im.onerror=resolve;im.src=photoSet[i];
+   });
+  }
+ }
+ const overlay=await loadFrame(cfg.asset);
+ ctx.drawImage(overlay,0,0,cfg.w,cfg.h);
+}
+
+async function runCapture(){
+ if(busy)return;
+ if(!stream){const ok=await startCamera();if(!ok)return}
+ if(!$('video').videoWidth){$('cameraStatus').textContent='Kamera sedang menyiapkan gambar. Coba lagi sebentar.';return}
+ busy=true;$('capture').disabled=true;$('backPicker').disabled=true;$('cameraFacing').disabled=true;
+ try{
+  while(photos.length<photoCount()){
+   const next=photos.length+1;
+   $('cameraStatus').textContent=`Bersiap untuk foto ${next} dari ${photoCount()}…`;
+   await countdown();
+   photos.push(capturePhoto());
+   await drawFrame($('framePreview'),photos,true);
+   $('progress').textContent=`${photos.length} dari ${photoCount()} foto`;
+   $('cameraStatus').textContent=photos.length<photoCount()?'Foto tersimpan! Bersiap untuk foto berikutnya.':'Semua foto berhasil diambil.';
+   if(photos.length<photoCount())await wait(650);
+  }
+  await drawFrame($('output'),photos,false);
+  stopCamera();show($('result'));
+ }catch(err){$('cameraStatus').textContent=err.message||'Terjadi kesalahan saat mengambil foto.';$('capture').disabled=false;$('backPicker').disabled=false;$('cameraFacing').disabled=false}
+ finally{busy=false}
+}
+$('capture').addEventListener('click',runCapture);
+$('retake').addEventListener('click',async()=>{
+ photos=[];finalBlob=null;$('capture').disabled=false;$('backPicker').disabled=false;$('cameraFacing').disabled=false;
+ await drawFrame($('framePreview'),photos,true);$('progress').textContent=`0 dari ${photoCount()} foto`;
+ show($('cameraPanel'));await startCamera();
+});
+$('download').addEventListener('click',()=>{
+ const canvas=$('output');
+ canvas.toBlob(blob=>{
+  if(!blob){$('resultStatus').textContent='Gagal menyiapkan PNG. Silakan coba lagi.';return}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Viona-Kusino-Photobooth.png';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+ },'image/png');
+});
+window.addEventListener('pagehide',stopCamera);
+</script>
+</body>
+</html>
