@@ -17,7 +17,7 @@
         }
 
         * {
-            box-sizing: border-box
+            box-sizing: border-box;
         }
 
         body {
@@ -90,11 +90,11 @@
         }
 
         [hidden] {
-            display: none !important
+            display: none !important;
         }
 
         .center {
-            text-align: center
+            text-align: center;
         }
 
         .flower {
@@ -246,6 +246,7 @@
             color: white;
             font: 11px Arial, sans-serif;
             text-shadow: 0 1px 5px black;
+            pointer-events: none;
         }
 
         .actions {
@@ -282,7 +283,7 @@
 
         @media(max-width:430px) {
             .panel {
-                padding: 14px
+                padding: 14px;
             }
 
             .camera-stage {
@@ -293,6 +294,10 @@
             .camera-options button {
                 flex: 1;
                 padding: 11px 9px;
+            }
+
+            .camera-wrap {
+                aspect-ratio: 3/4;
             }
         }
     </style>
@@ -342,9 +347,7 @@
             </div>
 
             <button id="continue">LANJUT KE KAMERA</button>
-            <p class="status" id="pickerStatus">
-                Terpilih 3 foto
-            </p>
+            <p class="status" id="pickerStatus">Terpilih 3 foto</p>
         </section>
 
         <!-- HALAMAN KAMERA -->
@@ -352,24 +355,18 @@
 
             <div class="camera-options">
                 <span>PILIH KAMERA:</span>
-                <button id="frontCamera" class="active">
-                    DEPAN
-                </button>
-                <button id="backCamera" class="secondary">
-                    BELAKANG
-                </button>
+                <button id="frontCamera" class="active">DEPAN</button>
+                <button id="backCamera" class="secondary">BELAKANG</button>
             </div>
 
             <div class="camera-stage">
 
-                <!-- PREVIEW FRAME KECIL -->
                 <aside class="frame-preview">
                     <strong>PREVIEW FRAME</strong>
                     <canvas id="framePreview"></canvas>
                     <small id="progress">0 dari 3 foto</small>
                 </aside>
 
-                <!-- LIVE CAMERA -->
                 <div class="camera-wrap">
                     <video id="video" autoplay playsinline muted></video>
                     <div class="countdown" id="countdown" hidden>3</div>
@@ -382,9 +379,7 @@
 
             <div class="actions">
                 <button id="capture">MULAI CAPTURE</button>
-                <button class="secondary" id="backPicker">
-                    KEMBALI
-                </button>
+                <button class="secondary" id="backPicker">KEMBALI</button>
             </div>
 
             <p class="status" id="cameraStatus">
@@ -402,9 +397,7 @@
 
             <div class="actions">
                 <button id="download">DOWNLOAD PNG</button>
-                <button class="secondary" id="retake">
-                    RETAKE FOTO
-                </button>
+                <button class="secondary" id="retake">RETAKE FOTO</button>
             </div>
 
             <p class="status" id="resultStatus">
@@ -421,23 +414,11 @@
     <script>
         "use strict";
 
-        /* =====================================
-           PENGATURAN FRAME
-        ===================================== */
-
-        /*
-          Koordinat rect menggunakan persentase:
-          [x, y, lebar, tinggi]
-        
-          Foto pertama akan mengisi slot 1 dan 2.
-          Foto kedua mengisi slot 3 dan 4.
-          Begitu seterusnya.
-        
-          SESUAIKAN KOORDINAT DENGAN FRAME PNG
-          YANG KAMU GUNAKAN.
-        */
-
-
+        /* ==========================================
+           KONFIGURASI FRAME
+           Ukuran asli: 1181 x 1771 pixel
+           Koordinat menggunakan pixel, bukan persen.
+        ========================================== */
 
         const CONFIG = {
             3: {
@@ -445,19 +426,13 @@
                 slots: 6,
                 asset: "assets/frame-6.webp",
 
-                // Ukuran asli frame: 1181 x 1771 px
-                // Satu foto digunakan pada dua slot sekaligus.
-
                 rects: [
-                    // Baris pertama
                     [64, 224, 456, 280],
                     [656, 224, 456, 280],
 
-                    // Baris kedua
                     [64, 592, 456, 280],
                     [656, 592, 456, 280],
 
-                    // Baris ketiga
                     [64, 960, 456, 272],
                     [656, 960, 456, 280]
                 ]
@@ -468,32 +443,25 @@
                 slots: 8,
                 asset: "assets/frame-8.webp",
 
-                // Ukuran asli frame: 1181 x 1771 px
-
                 rects: [
-                    // Baris pertama
                     [64, 72, 456, 280],
                     [656, 72, 456, 280],
 
-                    // Baris kedua
                     [64, 416, 456, 272],
                     [656, 416, 456, 272],
 
-                    // Baris ketiga
                     [64, 760, 456, 272],
                     [656, 760, 456, 272],
 
-                    // Baris keempat
                     [64, 1096, 456, 280],
                     [656, 1096, 456, 280]
                 ]
             }
         };
 
-
-        /* =====================================
+        /* ==========================================
            VARIABEL
-        ===================================== */
+        ========================================== */
 
         const $ = id => document.getElementById(id);
 
@@ -512,6 +480,9 @@
             $("result")
         ];
 
+        const OUTPUT_WIDTH = 1181;
+        const OUTPUT_HEIGHT = 1771;
+
         function showScreen(screen) {
             screens.forEach(item => {
                 item.hidden = item !== screen;
@@ -522,9 +493,9 @@
             return new Promise(resolve => setTimeout(resolve, ms));
         }
 
-        /* =====================================
+        /* ==========================================
            NAVIGASI
-        ===================================== */
+        ========================================== */
 
         $("start").addEventListener("click", () => {
             showScreen($("picker"));
@@ -532,6 +503,9 @@
 
         document.querySelectorAll(".choice").forEach(button => {
             button.addEventListener("click", () => {
+
+                if (busy) return;
+
                 document.querySelectorAll(".choice").forEach(item => {
                     item.classList.remove("selected");
                 });
@@ -545,11 +519,12 @@
             });
         });
 
-        /* =====================================
+        /* ==========================================
            MANAJEMEN KAMERA
-        ===================================== */
+        ========================================== */
 
         function stopCamera() {
+
             if (stream) {
                 stream.getTracks().forEach(track => track.stop());
                 stream = null;
@@ -559,6 +534,7 @@
         }
 
         function updateCameraButtons() {
+
             const front = facing === "user";
 
             $("frontCamera").classList.toggle("active", front);
@@ -600,6 +576,17 @@
 
                 await $("video").play();
 
+                if (!$("video").videoWidth) {
+                    await new Promise((resolve, reject) => {
+                        $("video").addEventListener("loadedmetadata", resolve, {
+                            once: true
+                        });
+                        setTimeout(() => reject(
+                            new Error("Kamera gagal menyiapkan gambar.")
+                        ), 10000);
+                    });
+                }
+
                 $("cameraStatus").textContent =
                     "Kamera siap. Tekan MULAI CAPTURE.";
 
@@ -607,14 +594,18 @@
 
             } catch (error) {
 
+                stopCamera();
+
                 let message = "Gagal membuka kamera.";
 
                 if (error.name === "NotAllowedError") {
                     message = "Izin kamera ditolak. Aktifkan izin kamera browser.";
-                }
-
-                if (error.name === "NotFoundError") {
+                } else if (error.name === "NotFoundError") {
                     message = "Kamera tidak ditemukan.";
+                } else if (error.name === "NotReadableError") {
+                    message = "Kamera sedang digunakan aplikasi lain.";
+                } else if (error.name === "OverconstrainedError") {
+                    message = "Kamera tidak mendukung pengaturan yang diminta.";
                 }
 
                 $("cameraStatus").textContent = message;
@@ -643,24 +634,44 @@
             await startCamera();
         });
 
-        /* =====================================
+        /* ==========================================
            MEMULAI SESI FOTO
-        ===================================== */
+        ========================================== */
 
         $("continue").addEventListener("click", async () => {
 
+            if (busy) return;
+
             photos = [];
 
-            $("capture").disabled = false;
+            $("continue").disabled = true;
 
-            await drawFrame($("framePreview"), photos);
+            try {
 
-            $("progress").textContent =
-                `0 dari ${selectedCount} foto`;
+                await drawFrame($("framePreview"), photos);
 
-            showScreen($("cameraPanel"));
+                $("progress").textContent =
+                    `0 dari ${selectedCount} foto`;
 
-            await startCamera();
+                showScreen($("cameraPanel"));
+
+                const ready = await startCamera();
+
+                if (!ready) {
+                    $("cameraStatus").textContent +=
+                        " Periksa izin kamera lalu coba kembali.";
+                }
+
+            } catch (error) {
+
+                showScreen($("picker"));
+
+                $("pickerStatus").textContent =
+                    error.message;
+
+            } finally {
+                $("continue").disabled = false;
+            }
         });
 
         $("backPicker").addEventListener("click", () => {
@@ -668,13 +679,12 @@
             if (busy) return;
 
             stopCamera();
-
             showScreen($("picker"));
         });
 
-        /* =====================================
+        /* ==========================================
            COUNTDOWN
-        ===================================== */
+        ========================================== */
 
         async function countdown() {
 
@@ -685,15 +695,18 @@
                 el.textContent = i;
                 el.hidden = false;
 
-                await wait(850);
+                await wait(1000);
             }
+
+            el.textContent = "SMILE!";
+            await wait(350);
 
             el.hidden = true;
         }
 
-        /* =====================================
+        /* ==========================================
            CAPTURE FOTO
-        ===================================== */
+        ========================================== */
 
         function capturePhoto() {
 
@@ -710,7 +723,7 @@
 
             const ctx = canvas.getContext("2d");
 
-            // Hasil selfie dibuat tidak terbalik.
+            // Selfie disimpan dengan orientasi normal.
             if (facing === "user") {
                 ctx.translate(canvas.width, 0);
                 ctx.scale(-1, 1);
@@ -724,17 +737,17 @@
                 canvas.height
             );
 
-            return canvas.toDataURL("image/jpeg", 0.94);
+            return canvas.toDataURL("image/jpeg", 0.95);
         }
 
-        /* =====================================
+        /* ==========================================
            LOAD GAMBAR
-        ===================================== */
+        ========================================== */
 
         function loadImage(src) {
 
             if (imageCache[src]) {
-                return Promise.resolve(imageCache[src]);
+                return imageCache[src];
             }
 
             imageCache[src] = new Promise((resolve, reject) => {
@@ -745,7 +758,9 @@
 
                 image.onerror = () => {
                     delete imageCache[src];
-                    reject(new Error("Frame tidak ditemukan: " + src));
+                    reject(new Error(
+                        "Gambar tidak ditemukan: " + src
+                    ));
                 };
 
                 image.src = src;
@@ -754,15 +769,15 @@
             return imageCache[src];
         }
 
-        /* =====================================
-           GAMBAR FOTO KE SLOT FRAME
-        ===================================== */
+        /* ==========================================
+           GAMBAR FOTO KE SLOT
+        ========================================== */
 
         function roundedRect(ctx, x, y, w, h, r) {
 
             ctx.beginPath();
-            ctx.moveTo(x + r, y);
 
+            ctx.moveTo(x + r, y);
             ctx.arcTo(x + w, y, x + w, y + h, r);
             ctx.arcTo(x + w, y + h, x, y + h, r);
             ctx.arcTo(x, y + h, x, y, r);
@@ -773,6 +788,7 @@
 
         function drawCroppedPhoto(ctx, image, x, y, w, h) {
 
+            // Mode cover: foto memenuhi seluruh slot.
             const scale = Math.max(
                 w / image.width,
                 h / image.height
@@ -798,20 +814,23 @@
             ctx.restore();
         }
 
-        /* =====================================
-           MEMBUAT FRAME PREVIEW
-        ===================================== */
-
-
+        /* ==========================================
+           GENERATE FRAME
+        ========================================== */
 
         async function drawFrame(canvas, captured) {
 
             const config = CONFIG[selectedCount];
 
+            if (!config || config.rects.length !== config.slots) {
+                throw new Error("Konfigurasi frame tidak valid.");
+            }
+
+            // Pastikan frame berhasil dimuat.
             const overlay = await loadImage(config.asset);
 
-            const width = 1181;
-            const height = 1771;
+            const width = OUTPUT_WIDTH;
+            const height = OUTPUT_HEIGHT;
 
             canvas.width = width;
             canvas.height = height;
@@ -820,7 +839,7 @@
 
             ctx.clearRect(0, 0, width, height);
 
-            // Gambar foto di setiap lubang transparan.
+            // Setiap foto mengisi dua slot.
             for (let i = 0; i < config.slots; i++) {
 
                 const photoIndex = Math.floor(i / 2);
@@ -841,8 +860,8 @@
                 );
             }
 
-            // Frame asli ditampilkan di atas foto.
-            // Area transparan akan memperlihatkan foto.
+            // Overlay frame ditampilkan paling atas.
+            // Frame harus memiliki lubang transparan.
             ctx.drawImage(
                 overlay,
                 0,
@@ -852,10 +871,9 @@
             );
         }
 
-
-        /* =====================================
+        /* ==========================================
            PROSES PENGAMBILAN FOTO
-        ===================================== */
+        ========================================== */
 
         async function runCapture() {
 
@@ -893,7 +911,7 @@
                     // Ambil foto.
                     photos.push(capturePhoto());
 
-                    // Update preview otomatis.
+                    // Perbarui preview frame otomatis.
                     await drawFrame($("framePreview"), photos);
 
                     $("progress").textContent =
@@ -905,11 +923,11 @@
                             : "Semua foto berhasil diambil!";
 
                     if (photos.length < selectedCount) {
-                        await wait(650);
+                        await wait(1000);
                     }
                 }
 
-                // Susun hasil akhir.
+                // Generate hasil akhir.
                 await drawFrame($("output"), photos);
 
                 stopCamera();
@@ -934,11 +952,13 @@
 
         $("capture").addEventListener("click", runCapture);
 
-        /* =====================================
-           RETAKE
-        ===================================== */
+        /* ==========================================
+           RETAKE FOTO
+        ========================================== */
 
         $("retake").addEventListener("click", async () => {
+
+            if (busy) return;
 
             photos = [];
 
@@ -947,19 +967,26 @@
             $("frontCamera").disabled = false;
             $("backCamera").disabled = false;
 
-            await drawFrame($("framePreview"), photos);
+            try {
 
-            $("progress").textContent =
-                `0 dari ${selectedCount} foto`;
+                await drawFrame($("framePreview"), photos);
 
-            showScreen($("cameraPanel"));
+                $("progress").textContent =
+                    `0 dari ${selectedCount} foto`;
 
-            await startCamera();
+                showScreen($("cameraPanel"));
+
+                await startCamera();
+
+            } catch (error) {
+
+                $("resultStatus").textContent = error.message;
+            }
         });
 
-        /* =====================================
+        /* ==========================================
            DOWNLOAD PNG
-        ===================================== */
+        ========================================== */
 
         $("download").addEventListener("click", () => {
 
@@ -978,6 +1005,7 @@
                 const link = document.createElement("a");
 
                 link.href = url;
+
                 link.download =
                     `Viona-Kusino-${selectedCount}-Foto.png`;
 
@@ -987,7 +1015,7 @@
 
                 setTimeout(() => {
                     URL.revokeObjectURL(url);
-                }, 1500);
+                }, 2000);
 
                 $("resultStatus").textContent =
                     "Foto berhasil disimpan! Terima kasih.";
@@ -995,9 +1023,9 @@
             }, "image/png");
         });
 
-        /* =====================================
-           KETIKA HALAMAN DITUTUP
-        ===================================== */
+        /* ==========================================
+           CLEANUP
+        ========================================== */
 
         window.addEventListener("pagehide", stopCamera);
 
