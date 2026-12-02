@@ -433,7 +433,7 @@
                     [64, 592, 456, 280],
                     [656, 592, 456, 280],
 
-                    [64, 960, 456, 272],
+                    [64, 960, 456, 280],
                     [656, 960, 456, 280]
                 ]
             },
@@ -447,18 +447,17 @@
                     [64, 72, 456, 280],
                     [656, 72, 456, 280],
 
-                    [64, 416, 456, 272],
-                    [656, 416, 456, 272],
+                    [64, 416, 456, 280],
+                    [656, 416, 456, 280],
 
-                    [64, 760, 456, 272],
-                    [656, 760, 456, 272],
+                    [64, 760, 456, 280],
+                    [656, 760, 456, 280],
 
                     [64, 1096, 456, 280],
                     [656, 1096, 456, 280]
                 ]
             }
         };
-
         /* ==========================================
            VARIABEL
         ========================================== */
@@ -788,32 +787,45 @@
 
         function drawCroppedPhoto(ctx, image, x, y, w, h) {
 
-            // Mode cover: foto memenuhi seluruh slot.
+            // Perluasan area foto agar tidak muncul celah.
+            const overscan = 3;
+
+            x -= overscan;
+            y -= overscan;
+            w += overscan * 2;
+            h += overscan * 2;
+
+            // Menggunakan mode COVER.
             const scale = Math.max(
                 w / image.width,
                 h / image.height
             );
 
-            const sw = w / scale;
-            const sh = h / scale;
+            const sourceWidth = w / scale;
+            const sourceHeight = h / scale;
 
-            const sx = (image.width - sw) / 2;
-            const sy = (image.height - sh) / 2;
+            const sourceX = (image.width - sourceWidth) / 2;
+            const sourceY = (image.height - sourceHeight) / 2;
 
             ctx.save();
 
-            roundedRect(ctx, x, y, w, h, 5);
-            ctx.clip();
+            // Tidak menggunakan roundedRect.
+            // Foto harus menutupi seluruh lubang frame.
 
             ctx.drawImage(
                 image,
-                sx, sy, sw, sh,
-                x, y, w, h
+                sourceX,
+                sourceY,
+                sourceWidth,
+                sourceHeight,
+                x,
+                y,
+                w,
+                h
             );
 
             ctx.restore();
         }
-
         /* ==========================================
            GENERATE FRAME
         ========================================== */
@@ -822,37 +834,51 @@
 
             const config = CONFIG[selectedCount];
 
-            if (!config || config.rects.length !== config.slots) {
-                throw new Error("Konfigurasi frame tidak valid.");
+            if (!config) {
+                throw new Error("Konfigurasi frame tidak ditemukan.");
             }
 
-            // Pastikan frame berhasil dimuat.
             const overlay = await loadImage(config.asset);
 
-            const width = OUTPUT_WIDTH;
-            const height = OUTPUT_HEIGHT;
+            // Mengikuti ukuran asli frame.
+            const width = overlay.naturalWidth;
+            const height = overlay.naturalHeight;
 
             canvas.width = width;
             canvas.height = height;
 
-            const ctx = canvas.getContext("2d");
+            const ctx = canvas.getContext("2d", {
+                alpha: true
+            });
 
             ctx.clearRect(0, 0, width, height);
 
-            // Setiap foto mengisi dua slot.
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+
+            // Validasi jumlah slot.
+            if (config.rects.length !== config.slots) {
+                throw new Error("Jumlah slot frame tidak sesuai.");
+            }
+
+            // Render setiap foto.
             for (let i = 0; i < config.slots; i++) {
 
                 const photoIndex = Math.floor(i / 2);
 
-                if (!captured[photoIndex]) continue;
+                if (!captured[photoIndex]) {
+                    continue;
+                }
 
-                const image = await loadImage(captured[photoIndex]);
+                const photo = await loadImage(
+                    captured[photoIndex]
+                );
 
                 const [x, y, w, h] = config.rects[i];
 
                 drawCroppedPhoto(
                     ctx,
-                    image,
+                    photo,
                     x,
                     y,
                     w,
@@ -860,8 +886,9 @@
                 );
             }
 
-            // Overlay frame ditampilkan paling atas.
-            // Frame harus memiliki lubang transparan.
+            // FRAME DIGAMBAR PALING AKHIR.
+            // Border frame akan menutupi tepian foto.
+
             ctx.drawImage(
                 overlay,
                 0,
@@ -870,7 +897,6 @@
                 height
             );
         }
-
         /* ==========================================
            PROSES PENGAMBILAN FOTO
         ========================================== */
