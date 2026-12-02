@@ -438,54 +438,58 @@
         */
 
 
+
         const CONFIG = {
             3: {
                 shots: 3,
                 slots: 6,
-                asset: "assets/frame-6.png",
+                asset: "assets/frame-6.webp",
 
-                // Dua kolom frame, masing-masing 3 foto.
-                // Urutan dibuat berpasangan agar foto yang sama
-                // muncul pada posisi yang sama di kedua frame.
+                // Ukuran asli frame: 1181 x 1771 px
+                // Satu foto digunakan pada dua slot sekaligus.
+
                 rects: [
-                    // Foto 1: posisi paling atas kiri dan kanan
-                    [66, 138, 382, 331],
-                    [578, 138, 382, 331],
+                    // Baris pertama
+                    [64, 224, 456, 280],
+                    [656, 224, 456, 280],
 
-                    // Foto 2: posisi tengah kiri dan kanan
-                    [66, 507, 382, 282],
-                    [578, 507, 382, 282],
+                    // Baris kedua
+                    [64, 592, 456, 280],
+                    [656, 592, 456, 280],
 
-                    // Foto 3: posisi bawah kiri dan kanan
-                    [66, 828, 382, 283],
-                    [578, 828, 382, 283]
+                    // Baris ketiga
+                    [64, 960, 456, 272],
+                    [656, 960, 456, 280]
                 ]
             },
 
             4: {
                 shots: 4,
                 slots: 8,
-                asset: "assets/frame-8.png",
+                asset: "assets/frame-8.webp",
+
+                // Ukuran asli frame: 1181 x 1771 px
 
                 rects: [
-                    // Foto 1: baris pertama
-                    [93, 135, 336, 232],
-                    [605, 135, 336, 232],
+                    // Baris pertama
+                    [64, 72, 456, 280],
+                    [656, 72, 456, 280],
 
-                    // Foto 2: baris kedua
-                    [93, 401, 336, 216],
-                    [605, 401, 336, 216],
+                    // Baris kedua
+                    [64, 416, 456, 272],
+                    [656, 416, 456, 272],
 
-                    // Foto 3: baris ketiga
-                    [93, 650, 336, 217],
-                    [605, 650, 336, 217],
+                    // Baris ketiga
+                    [64, 760, 456, 272],
+                    [656, 760, 456, 272],
 
-                    // Foto 4: baris keempat
-                    [93, 900, 336, 214],
-                    [605, 900, 336, 214]
+                    // Baris keempat
+                    [64, 1096, 456, 280],
+                    [656, 1096, 456, 280]
                 ]
             }
         };
+
 
         /* =====================================
            VARIABEL
@@ -799,15 +803,15 @@
         ===================================== */
 
 
+
         async function drawFrame(canvas, captured) {
 
             const config = CONFIG[selectedCount];
 
-            // Memuat frame PNG asli secara utuh.
             const overlay = await loadImage(config.asset);
 
-            const width = overlay.naturalWidth;
-            const height = overlay.naturalHeight;
+            const width = 1181;
+            const height = 1771;
 
             canvas.width = width;
             canvas.height = height;
@@ -816,10 +820,9 @@
 
             ctx.clearRect(0, 0, width, height);
 
-            // Isi seluruh slot foto.
+            // Gambar foto di setiap lubang transparan.
             for (let i = 0; i < config.slots; i++) {
 
-                // Dua slot menggunakan satu foto yang sama.
                 const photoIndex = Math.floor(i / 2);
 
                 if (!captured[photoIndex]) continue;
@@ -838,8 +841,8 @@
                 );
             }
 
-            // Frame PNG diletakkan paling atas.
-            // Transparansi PNG tetap dipertahankan.
+            // Frame asli ditampilkan di atas foto.
+            // Area transparan akan memperlihatkan foto.
             ctx.drawImage(
                 overlay,
                 0,
@@ -848,6 +851,7 @@
                 height
             );
         }
+
 
         /* =====================================
            PROSES PENGAMBILAN FOTO
