@@ -688,38 +688,61 @@
            LOAD GAMBAR DENGAN CACHE
         ===================================================== */
 
-        function loadImage(src) {
+        async function loadImage(src) {
+            if (photoCache[src]) return photoCache[src];
 
-            if (photoCache[src]) {
-                return Promise.resolve(photoCache[src]);
+            // Foto kamera/galeri memakai data: atau blob:. Frame wajib berasal
+            // dari assets/ pada origin website yang sama dan dibaca sebagai Blob.
+            let imageSource = src;
+            let objectUrl = null;
+
+            if (!/^(data|blob):/i.test(src)) {
+                const assetUrl = new URL(src, document.baseURI);
+                if (assetUrl.origin !== window.location.origin) {
+                    throw new Error('Frame harus berupa file lokal di folder assets: ' + src);
+                }
+
+                let response;
+                try {
+                    response = await fetch(assetUrl.href, {
+                        method: 'GET',
+                        mode: 'same-origin',
+                        credentials: 'same-origin',
+                        cache: 'no-cache'
+                    });
+                } catch (error) {
+                    throw new Error('Frame ' + src + ' tidak dapat dibaca. Jalankan melalui localhost atau GitHub Pages HTTPS, jangan membuka index.html langsung dari file://.');
+                }
+
+                if (!response.ok) {
+                    throw new Error('File ' + src + ' tidak ditemukan (HTTP ' + response.status + '). Pastikan folder assets berada sejajar dengan index.html.');
+                }
+
+                const finalUrl = new URL(response.url || assetUrl.href, document.baseURI);
+                if (finalUrl.origin !== window.location.origin) {
+                    throw new Error('Frame dialihkan ke alamat luar. Gunakan PNG lokal di folder assets.');
+                }
+
+                const blob = await response.blob();
+                if (!blob.type.startsWith('image/')) {
+                    throw new Error(src + ' bukan file gambar.');
+                }
+                objectUrl = URL.createObjectURL(blob);
+                imageSource = objectUrl;
             }
 
-            return new Promise((resolve, reject) => {
-                const img = new Image();
-
-                // Minta izin CORS sebelum src untuk gambar dari domain lain.
-                try {
-                    const parsed = new URL(src, document.baseURI);
-                    if (/^https?:$/.test(parsed.protocol) &&
-                        parsed.origin !== window.location.origin) {
-                        img.crossOrigin = "anonymous";
-                    }
-                } catch (_) { }
-
-                img.onload = () => {
-                    photoCache[src] = img;
-                    resolve(img);
-                };
-
-                img.onerror = () => {
-                    reject(new Error(
-                        "Gagal memuat gambar: " + src +
-                        ". Jika berasal dari situs lain, server sumber harus mengizinkan CORS."
-                    ));
-                };
-
-                img.src = src;
-            });
+            try {
+                const image = await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error('Gagal memuat gambar: ' + src));
+                    img.src = imageSource;
+                });
+                photoCache[src] = image;
+                return image;
+            } finally {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+            }
         }
 
         async function loadFrame() {
@@ -938,23 +961,37 @@
             canvas.height = outputHeight;
 
             const ctx = canvas.getContext("2d", { alpha: true });
+
+            if (!ctx) {
+                throw new Error("Canvas tidak dapat digunakan browser.");
+            }
+
             ctx.clearRect(0, 0, outputWidth, outputHeight);
 
             const scaleX = outputWidth / config.width;
             const scaleY = outputHeight / config.height;
 
             /*
-             * FOTO DIBUAT TERLEBIH DAHULU DI BELAKANG.
-             * FRAME PNG DIGAMBAR PALING AKHIR DI ATAS FOTO.
-             * Jangan hapus area frame dengan destination-out.
-             * Lubang transparan pada PNG akan memperlihatkan foto.
+             * URUTAN LAYER:
+             * 1. Foto digambar terlebih dahulu.
+             * 2. PNG frame digambar paling akhir.
+             *
+             * Lubang pada PNG frame harus transparan agar foto terlihat.
+             * Tidak menggunakan destination-out karena dapat menghapus
+             * ornamen/tepi frame dan membuat hasil tidak sesuai desain.
              */
 
             for (let i = 0; i < config.slots.length; i++) {
+
                 if (!captured[i]) continue;
 
-                const [originalX, originalY, originalW, originalH, originalR] =
-                    config.slots[i];
+                const [
+                    originalX,
+                    originalY,
+                    originalW,
+                    originalH,
+                    originalR
+                ] = config.slots[i];
 
                 const x = originalX * scaleX;
                 const y = originalY * scaleY;
@@ -962,11 +999,12 @@
                 const h = originalH * scaleY;
                 const r = originalR * Math.min(scaleX, scaleY);
 
-                const image = await loadImage(captured[i]);
-                cropPhoto(ctx, image, x, y, w, h, r);
+                const photo = await loadImage(captured[i]);
+
+                cropPhoto(ctx, photo, x, y, w, h, r);
             }
 
-            // Lapisan frame di atas foto menjaga semua ornamen dan tepi.
+            // Frame selalu menjadi lapisan teratas.
             ctx.globalCompositeOperation = "source-over";
             ctx.drawImage(frame, 0, 0, outputWidth, outputHeight);
         }
@@ -1442,21 +1480,25 @@
             }
 
             button.disabled = true;
-            status.textContent = "Sedang membuat file PNG...";
+            status.textContent = "Sedang menyiapkan PNG...";
 
+            const filename = `Viona-Kusino-Frame-${selectedFrame}.png`;
+
+            // toBlob lebih hemat memori dibanding toDataURL.
+            // Jika canvas masih tercemar CORS, browser akan menolak ekspor di sini.
             try {
-                const filename = `Viona-Kusino-Frame-${selectedFrame}.png`;
-
                 canvas.toBlob(blob => {
-                    if (!blob || blob.size === 0) {
+
+                    if (!blob) {
                         button.disabled = false;
                         status.textContent =
-                            "PNG gagal dibuat. Periksa apakah ada gambar eksternal tanpa izin CORS.";
+                            "PNG gagal dibuat. Periksa apakah semua frame berasal dari folder assets website ini.";
                         return;
                     }
 
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement("a");
+
                     link.href = url;
                     link.download = filename;
                     link.style.display = "none";
@@ -1465,24 +1507,21 @@
                     link.click();
                     link.remove();
 
+                    // Beri waktu browser memulai proses download sebelum URL dilepas.
                     setTimeout(() => URL.revokeObjectURL(url), 30000);
 
                     button.disabled = false;
                     status.textContent =
-                        "PNG siap diunduh. Periksa folder Downloads.";
+                        "PNG sudah disiapkan. Periksa folder Download browser.";
+
                 }, "image/png");
 
             } catch (error) {
                 console.error("Download PNG error:", error);
                 button.disabled = false;
-
-                if (error.name === "SecurityError") {
-                    status.textContent =
-                        "Canvas terkunci oleh gambar eksternal (CORS). Simpan semua frame di folder assets pada website yang sama.";
-                } else {
-                    status.textContent =
-                        "Gagal membuat PNG: " + (error.message || error);
-                }
+                status.textContent =
+                    "Gagal membuat PNG: " + error.message +
+                    ". Pastikan frame menggunakan file lokal di folder assets.";
             }
         });
 
