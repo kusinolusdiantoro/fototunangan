@@ -532,7 +532,7 @@
                 width: 1205,
                 height: 1795,
                 slots: [
-                    [103, 133, 1002, 1260, 75]
+                    [103, 133, 1002, 1246, 0]
                 ]
             },
 
@@ -745,6 +745,61 @@
             }
         }
 
+        /* =====================================================
+           BERSIHKAN GARIS HIJAU SISA BACKGROUND PADA FRAME 1
+           File PNG asli memiliki piksel hijau/olive di tepi lubang.
+           Piksel ini yang terlihat seperti celah/garis di antara foto
+           dan lubang frame. Hanya strip tepi lubang yang diproses;
+           ornamen bunga dan daun di luar area tersebut tidak disentuh.
+        ===================================================== */
+
+        function cleanFrame1HoleEdge(sourceImage) {
+
+            const work = document.createElement("canvas");
+            work.width = 1205;
+            work.height = 1795;
+
+            const workCtx = work.getContext("2d", { willReadFrequently: true });
+            workCtx.drawImage(sourceImage, 0, 0, work.width, work.height);
+
+            const imageData = workCtx.getImageData(0, 0, work.width, work.height);
+            const pixels = imageData.data;
+
+            const strips = [
+                [99, 180, 106, 1360],       // sisi kiri lubang
+                [1101, 180, 1108, 1360],    // sisi kanan lubang
+                [120, 1376, 1088, 1384],    // sisi bawah lubang
+                [140, 128, 1068, 138]       // sisi atas lubang
+            ];
+
+            for (const [left, top, right, bottom] of strips) {
+                for (let y = top; y <= bottom; y++) {
+                    for (let x = left; x <= right; x++) {
+                        const index = (y * work.width + x) * 4;
+                        const red = pixels[index];
+                        const green = pixels[index + 1];
+                        const blue = pixels[index + 2];
+                        const alpha = pixels[index + 3];
+
+                        // Hapus hanya sisa keyline hijau/olive, bukan warna bunga.
+                        const greenFringe =
+                            alpha > 0 &&
+                            green >= 65 &&
+                            green > red * 1.08 &&
+                            green > blue * 1.35 &&
+                            (green - red) >= 8;
+
+                        if (greenFringe) {
+                            pixels[index + 3] = 0;
+                        }
+                    }
+                }
+            }
+
+            workCtx.putImageData(imageData, 0, 0);
+            return work;
+        }
+
         async function loadFrame() {
 
             if (frameCache[selectedFrame]) {
@@ -752,7 +807,12 @@
             }
 
             const config = getConfig();
-            const image = await loadImage(config.asset);
+            let image = await loadImage(config.asset);
+
+            // Perbaikan aktual Frame 1: hilangkan garis hijau pada bibir lubang.
+            if (selectedFrame === 1) {
+                image = cleanFrame1HoleEdge(image);
+            }
 
             frameCache[selectedFrame] = image;
 
